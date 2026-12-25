@@ -306,3 +306,10 @@ const office = new Office(async (name) => {
   return answer.json();
 }, { now: () => performance.now(), sleep: (ms) => new Promise((done) => { setTimeout(done, ms); }) });
 const simulated = (path, options) => office.answer(path, options);
+
+/* On a phone the disc may be below the button: show what the button does. */
+function showDisc() {
+  const low = document.querySelector('.note').getBoundingClientRect().bottom + 16 - innerHeight;
+  const top = Math.min(low, document.querySelector('.now').getBoundingClientRect().top - 16);
+  if (L.m && top > 0) scrollBy({ top, behavior: still.matches ? 'auto' : 'smooth' });
+}

@@ -159,7 +159,7 @@ function follow(now, saved, first) {
     const isNew = !f;
     if (isNew) falls.push(f = { i, p, to, n, live: true, at: first ? -99 : T, savedAt: null, by: null, seen: null });
     Object.assign(f, { status, error: w.error, by: w.lost.saved_by ?? f.by });
-    if (isNew && !first) tell(`Worker ${i + 1} is gone. ${status === 'aborted' ? `${count(n, 'event was', 'events were')} not saved and will be read again.` : outcome(f)}`);
+    if (isNew && !first) tell(`Worker ${i + 1} stopped. ${status === 'aborted' ? `${count(n, 'event was', 'events were')} not saved yet and will be read again.` : outcome(f)}`);
   });
   for (const f of falls) {
     if (f.status !== 'aborted' || f.savedAt !== null) continue;
@@ -324,39 +324,30 @@ const openStream = () => $('stream').showModal();
 
 /* Drawing */
 
-let lowest = 0; // of the words above the disc, so that it does not move with each sentence
 function layout() {
   const W = cv.clientWidth, H = cv.clientHeight, m = innerWidth <= 900, d = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * d; cv.height = H * d;
   g.setTransform(d, 0, 0, d, 0, 0);
   const css = getComputedStyle(document.documentElement);
   for (const k of ['ground', 'ink', 'soft', 'signal']) C[k] = css.getPropertyValue(`--${k}`).trim();
-  if (m) {
-    const top = Math.max(290, lowest), end = H - 132;
-    const R = Math.max(40, Math.min(W * 0.37, ((end - top) / 2 - 24) / 1.17));
-    const mini = R * 0.27;
-    L = { W, H, m, R, cx: W / 2, cy: (top + end) / 2, bead: 19, mini, mx: W - 20 - mini, my: top + 6 + mini };
-    return;
+  const bead = m ? 19 : 34, cy = H / 2, from = cv.getBoundingClientRect();
+  // How far the workers and the late events reach from the middle.
+  const reach = (R) => Math.max(1.12 * R + bead + 6, 1.2 * R);
+  // On a wide screen the words stand beside the disc, and it keeps clear of them.
+  const boxes = m ? [] : ['main', 'nav', '.note'].map((name) => document.querySelector(name).getBoundingClientRect())
+    .map((b) => ({ left: b.left - from.left, right: b.right - from.left, top: b.top - from.top, bottom: b.bottom - from.top }));
+  const left = m ? 0 : boxes[0].right + 8, middle = (left + W) / 2;
+  const clear = (R, cx) => boxes.every((b) => Math.hypot(Math.max(b.left - cx, 0, cx - b.right), Math.max(b.top - cy, 0, cy - b.bottom)) >= reach(R) + 6);
+  let R = 420, cx = null;
+  for (; cx === null && R > 60; R -= 2) {
+    const room = (W - left) / 2 - reach(R);
+    if (room < 0 || reach(R) > H / 2 - 4) continue;
+    for (let away = 0; cx === null && away <= room; away += 4) cx = [middle + away, middle - away].find((x) => clear(R, x)) ?? null;
   }
-  const f = Math.max(56, Math.min(W * 0.064, H * 0.11, 92)), bead = 34, foot = H - 238;
-  // [right edge, top, bottom] of the words on the left, with a gap.
-  const words = [[500, 0, 74], [64 + 4.95 * f, foot - 2.9 * f, H - 186], [438, H - 186, H - 108], [342, H - 108, H - 52]];
-  const wide = [[64 + 5.4 * f, foot - 1.95 * f, H - 186], [538, H - 108, H - 52]]; // when all is read: no queues then
-  const cy = H * 0.505, right = (R) => W - R - Math.max(90, W * 0.073);
-  const clear = (R, cx) => {
-    const out = Math.max(1.12 * R + bead + 6, 1.2 * R);
-    const away = (left, right, top, bottom) => Math.hypot(Math.max(left - cx, 0, cx - right), Math.max(top - cy, 0, cy - bottom));
-    return out <= H - cy && words.every(([x, a, b]) => away(0, x, a, b) >= out)
-      && wide.every(([x, a, b]) => away(0, x, a, b) >= R + 8) && away(W - 210, W, H - 116, H - 52) >= out;
-  };
-  // As large as fits, and then as far to the right as fits.
-  let R = Math.min(H * 0.41, W * 0.265), cx = right(R);
-  while (R > 80 && !clear(R, cx)) {
-    cx -= 4;
-    if (cx < W * 0.4) { R -= 2; cx = right(R); }
-  }
-  const from = H < 760 ? 84 : 120, mini = Math.min(R * 0.3, (foot - 1.95 * f - from - 12) / 2);
-  L = { W, H, m, R, cx, cy, bead, mini, mx: 56 + mini, my: from + mini };
+  cx ??= middle;
+  // The second count of a replay is a small disc in the lower left corner.
+  const edge = left + (m ? 8 : 20), corner = Math.hypot(cx - edge, cy - 8), mini = Math.min(R * 0.3, (corner - 1.08 * R) / (1 + Math.SQRT2));
+  L = { W, H, m, R, cx, cy, bead, mini, mx: edge + mini, my: H - 8 - mini };
 }
 const pt = (a, r) => [L.cx + r * L.R * Math.cos(a), L.cy + r * L.R * Math.sin(a)];
 function target(r) {
@@ -472,53 +463,43 @@ const total = () => S.cells.reduce((n, c) => n + c.count, 0);
 function words(view) {
   const cells = S?.cells.length ?? 0, wait = null;
   switch (view) {
-    case 'loading': return ['Finding\nthe counts.', '', 'Reading what the workers have saved so far.', 'One moment', wait];
-    case 'sending': return ['Sending\nthe stream.', '', 'The old counts are cleared, then three workers start.', 'One moment', wait];
-    case 'down': return ["The events\ncould not\nbe loaded.", '', 'Check your connection. The page tries again every 2 seconds.', 'Ask again now', askAgain];
-    case 'lost': return ['', 'Database\nlost.', `${facts ? `These ${fmt(total())} were saved before it went.` : 'No counts were read yet.'} The page keeps asking. If its tables are gone, send a new stream.`, 'Ask again now', askAgain];
-    case 'empty': return ['Nothing\ncounted yet.', '', '1,200 events have a place here. None has been sent.', 'Send 1,200 events', send];
+    case 'loading': return ['Loading the events', '', 'Each dot is one event, such as an order or a click.', 'One moment', wait];
+    case 'sending': return ['Starting a new stream', '', 'The old counts are cleared. Then three workers start.', 'One moment', wait];
+    case 'down': case 'lost': return ['The events could not be loaded.', '', 'Check your connection. The page tries again every 2 seconds.', 'Try again now', askAgain];
+    case 'empty': return ['Nothing is counted yet.', '', 'Each dot is the place of one event.', 'Send 1,200 events', send];
     case 'run': return running();
     case 'late': {
-      const n = S.late.length, short = S.cells.filter((c) => c.count < c.truth).length, over = S.cells.filter((c) => c.count > c.truth).length;
-      return ['', `${fmt(n)} came\ntoo late.`, `${n === 1 ? 'Its minute' : 'Their minutes'} had closed, so ${short} of ${cells} counts ${short === 1 ? 'is' : 'are'} short. Each red ring is a gap.${over ? ` ${count(over, 'count')} too high.` : ''}`,
+      const n = S.late.length, short = S.cells.filter((c) => c.count < c.truth).length;
+      return ['', `${count(n, 'event')} came too late.`, `So ${short} of ${cells} counts ${short === 1 ? 'is' : 'are'} still short. Each red ring is one missing event.`,
         n === 1 ? 'Add the late event' : `Add the ${fmt(n)} late events`, deliver];
     }
-    case 'adding': return ['Closing\nthe gaps.', '', 'Every late event goes to the minute it belongs to.', 'Adding them', wait];
-    case 'replay': return ['Counting it\nall again.', '', 'The old counts stay until the new ones are complete.', 'Counting again', wait];
-    case 'swapped': return ['Swapped in\none step.', '', 'Nobody ever saw half a result.', 'Send a messier stream', openStream];
-    case 'ended': return ended === 'unchanged' ? ['The new\ncount\nstopped.', '', 'The old counts are unchanged.', 'Count it all again', replay]
-      : ['The new\ncount\nended.', '', 'It is not known whether the counts changed.', 'Count it all again', replay];
-    case 'wrong': {
-      const short = S.cells.some((c) => c.count < c.truth), over = S.cells.some((c) => c.count > c.truth);
-      return ['', S.wrong === 1 ? '1 count\nis wrong.' : `${S.wrong} counts\nare wrong.`,
-        `${[short && 'Red rings are events that no worker counted.', over && 'Red marks outside the disc were counted too often.'].filter(Boolean).join(' ')} The pipeline cannot say why.`, 'Count it all again', replay];
-    }
-    default: return [`All ${cells} counts\nare right.`, '', `${fmt(facts.evs.length)} events, each counted once. Checked against the true answer.`, 'Send a messier stream', openStream];
+    case 'adding': return ['Adding the late events', '', 'Each one goes to the minute it belongs to.', 'One moment', wait];
+    case 'replay': return ['Counting it all again', '', 'The old counts stay until the new ones are complete.', 'One moment', wait];
+    case 'swapped': return ['The new counts are in place.', '', 'They replaced the old ones in one step.', 'Send a messier stream', openStream];
+    case 'ended': return ['The new count stopped.', '', ended === 'unchanged' ? 'The old counts are unchanged.' : 'Count again to be sure of the result.', 'Count it all again', replay];
+    case 'wrong': return ['', `${count(S.wrong, 'count')} ${S.wrong === 1 ? 'does' : 'do'} not match.`, 'Compared with the true answer. Count again to put this right.', 'Count it all again', replay];
+    default: return [`All ${cells} counts are right.`, '', `${fmt(facts.evs.length)} events, each counted once. Every count matches the true answer.`, 'Send a messier stream', openStream];
   }
 }
 function running() {
   const dead = S.sorters.flatMap((w, i) => (w.state === 'dead' ? [i] : [])), alive = 3 - dead.length;
   const open = falls.filter((f) => f.status === 'aborted' && f.savedAt === null).at(-1);
   const saved = falls.filter((f) => f.savedAt !== null && T - f.savedAt < SAVED_S).at(-1);
-  const other = falls.filter((f) => f.status !== 'aborted' && T - f.at < SAVED_S).at(-1);
-  let head = `${fmt(total())}\ncounted.\nBreak it.`, red = '';
-  let sub = alive === 3 ? 'Each dot is one event. Three workers count them. Stop one. Is any lost?'
+  let head = `${fmt(total())} of ${fmt(facts.evs.length)} events counted`, red = '';
+  let sub = alive === 3 ? 'Each dot is one event, such as an order or a click. The numbered workers count them.'
     : `${alive === 1 ? 'One worker carries' : 'Two workers carry'} on. It is slower, but nothing is lost.`;
   if (!alive) {
-    head = 'Nobody is\ncounting.'; sub = 'Nothing is lost. Every event waits where it was.';
+    head = 'All three workers stopped.'; sub = 'Nothing is lost. Every event waits to be counted.';
   } else if (open) {
-    head = `Worker ${open.i + 1}\nis gone.\n`; red = `${fmt(open.n)} fell out.`;
-    sub = (open.error ? 'It stopped with an error. ' : '') + (open.holder >= 0 ? `Worker ${open.holder + 1} is reading the same ${fmt(open.n)} again.`
-      : 'They were read but not saved, so they are still in the log.');
+    head = `Worker ${open.i + 1} stopped. `; red = `${count(open.n, 'event')} fell out.`;
+    sub = open.holder >= 0 ? `Worker ${open.holder + 1} is reading the same ${fmt(open.n)} again.` : 'They were not saved yet, so another worker will read them again.';
   } else if (saved) {
-    head = saved.by === null ? `All ${fmt(saved.n)}\nare saved.` : `Worker ${saved.by + 1}\nsaved all ${fmt(saved.n)}.`;
-    sub = 'The same events, read again. Each one is counted once.';
-  } else if (other) {
-    head = `Worker ${other.i + 1}\nis gone.`; sub = outcome(other);
+    head = saved.by === null ? `All ${fmt(saved.n)} are saved.` : `Worker ${saved.by + 1} saved all ${fmt(saved.n)}.`;
+    sub = 'Nothing was lost, and nothing was counted twice.';
   }
-  if (dead.length) return [head, red, sub, dead.length === 1 ? `Bring worker ${dead[0] + 1} back` : 'Bring them back', acting === '/start' ? null : () => wake(dead)];
-  if (wanted !== null) return [head, red, sub, 'Waiting for its next batch', null];
-  return [head, red, sub, 'Kill worker 2', () => press(1)];
+  if (dead.length) return [head, red, sub, `Start ${dead.length === 1 ? `worker ${dead[0] + 1}` : dead.length === 2 ? 'both' : 'all three'} again`, acting === '/start' ? null : () => wake(dead)];
+  if (wanted !== null) return [head, red, sub, `Stopping worker ${wanted + 1}…`, null];
+  return [head, red, sub, 'Stop a worker mid-count', () => { press(1); showDisc(); }];
 }
 
 let shown = '', spoken = '', doing = null;
@@ -544,10 +525,6 @@ function write(view) {
   $('go').setAttribute('aria-disabled', String(!action)); // not disabled: that would drop the focus
   $('again').hidden = view !== 'done';
   $('openCounts').hidden = !facts;
-  if (L.m) {
-    const end = $('sub').getBoundingClientRect().bottom - cv.getBoundingClientRect().top + 6;
-    if (end > Math.max(290, lowest)) { lowest = end; layout(); }
-  }
 }
 
 /* One minute */
@@ -688,7 +665,7 @@ function frame(now) {
   write(view); draw(view); tip();
   requestAnimationFrame(frame);
 }
-const again = () => { lowest = 0; shown = ''; layout(); };
+const again = () => { shown = ''; layout(); };
 addEventListener('resize', again);
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', layout);
 layout();

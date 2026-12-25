@@ -3,52 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event pipeline, simulated in your browser</title>
-<meta name="description" content="Kill a worker in the middle of its work and see the counts stay right. A simulation in the browser of a pipeline that uses PostgreSQL.">
-<meta name="color-scheme" content="light dark">
+<title>Event pipeline: every event counted once, even after a crash</title>
+<meta name="description" content="Bills, usage reports and dashboards are built on counts. This pipeline keeps the count right when events arrive twice or late and a worker stops mid-work. Stop one and check. A personal project.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E1306">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="first">
-<p class="band"><strong>This is a simulation in your browser</strong>, with invented events. The real pipeline uses PostgreSQL and separate worker processes. <a href="#more">What to try</a></p>
 <div id="stage">
-<canvas id="disc" tabindex="0" role="slider" aria-label="Minute" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-valuetext="No minute chosen" aria-describedby="keys"></canvas>
-<header><strong>Event pipeline</strong><nav>
+<header><p><strong>Event pipeline</strong> · a personal project</p><a href="https://github.com/yashk3105/event-pipeline">On GitHub <span aria-hidden="true">↗</span></a></header>
+<main>
+<p class="for">For teams whose bills and reports depend on counts</p>
+<h1>Every event counted once, even when a program crashes halfway.</h1>
+<p class="why">Bills, usage reports and dashboards are built on counts. Events arrive twice or late, and programs stop mid-work. This pipeline keeps the count right, and lets you check it.</p>
+<div class="now">
+<p id="head"></p>
+<p id="sub"></p>
+</div>
+<div class="row"><button class="main" id="go"></button><button class="quiet" id="again" hidden>Count it all again</button></div>
+<p class="proof"><strong>Tested on the full version:</strong> 5 workers were stopped one after another during a run of 3,000 events. Every count came out the same as with no stops.</p>
+</main>
+<nav aria-label="Look closer">
 <button class="quiet" id="openStream" aria-haspopup="dialog">Change the stream</button>
 <button class="quiet" id="openCounts" aria-haspopup="dialog" hidden>Every count</button>
-</nav></header>
-<main>
-<h1 id="head"></h1>
-<p id="sub"></p>
-<div class="row"><button class="main" id="go"></button><button class="quiet" id="again" hidden>Count it all again</button></div>
-</main>
-<p class="note">The events are invented<span id="slow">, and slowed down so you can follow</span></p>
+</nav>
+<div id="place">
+<canvas id="disc" tabindex="0" role="slider" aria-label="Events by minute" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-valuetext="No minute chosen" aria-describedby="keys"></canvas>
 <div id="tip" hidden></div>
-<p id="keys" class="sr">Arrow keys move through the minutes. Keys 1, 2 and 3 stop that simulated worker, or start it again.</p>
+</div>
+<p class="note">A simulation in your browser, with invented events<span id="slow">, slowed down so you can follow</span>.</p>
+</div>
+<p id="keys" class="sr">Arrow keys move through the minutes. Keys 1, 2 and 3 stop that worker, or start it again.</p>
 <p id="say" class="sr" role="status"></p>
-</div>
-</div>
-<section class="more" id="more" aria-label="What to try, and what is real"><div>
-<section>
-<h2>What to try</h2>
-<p>Events, such as orders or clicks, arrive in a stream. The pipeline counts them for each key and minute. Some come twice, late or broken, and the counts must still be right.</p>
+
+<div class="more">
+<section aria-labelledby="try">
+<h2 id="try">What to try</h2>
 <ol>
-<li>Press “Kill worker 2” while the events are being counted. The batch it held falls out in red, and another worker reads it again.</li>
-<li>Wait until everything is read. Some events came after their minute had closed. Press the button that adds them.</li>
+<li>Press “Stop a worker mid-count”. The events it had not saved fall out in red, and another worker counts them again.</li>
+<li>Wait until every event is read. Some came too late for their minute. Press the button that adds them.</li>
 <li>Now every count is compared with the true answer. Press “Count it all again”: the new counts replace the old ones in one step.</li>
-<li>“Change the stream” sends a messier one. “Every count” lists each count, and each event that was not counted.</li>
+<li>“Change the stream” sends more copies, late events and broken ones. “Every count” lists each count, and every event that was left out and why.</li>
 </ol>
 </section>
-<section>
-<h2>What is real here</h2>
-<p><strong>Simulated:</strong> the database and the workers. A small script in this page stands in for them, and nothing is sent anywhere. “Killing” a worker ends no process.</p>
-<p><strong>The same as in the real pipeline:</strong> the rules. Minutes go by the time of the event, a repeated event is refused by its id, a late one is set aside, and a batch is saved whole or not at all. Tests give the script and the Python code the same events and compare their tables.</p>
-<p><strong>Made before:</strong> the events and their true counts. The project's own generator wrote them, one stream for each choice under “Change the stream”.</p>
-<p>A personal project by <a href="https://yashk3105.github.io/">Yash Khairnar</a>.</p>
+<section aria-labelledby="real">
+<h2 id="real">What is real here</h2>
+<p>The full version runs on PostgreSQL, a database, with separate worker processes.</p>
+<p>The rules are the same in both. A repeated event counts once. A late one is set aside until you add it. Each batch is saved whole or not at all. Automatic tests give both the same events and compare the results.</p>
+<p>The true answer is known, because the project makes its own events and writes down the right counts as it does.</p>
 </section>
-</div></section>
-
+<footer>A personal project by <a href="https://yashk3105.github.io/">Yash Khairnar</a>, not connected to any employer.</footer>
+</div>
 <dialog id="stream" aria-labelledby="st"><form method="dialog">
 <h2 id="st">How messy?</h2>
 <label>Sent twice<output></output><input type="range" name="duplicates" min="0" max="2" step="1" value="1"></label>

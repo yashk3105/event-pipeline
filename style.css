@@ -83,22 +83,69 @@ dialog{inset:auto 0 0;width:100%;max-height:88dvh;border-radius:24px 24px 0 0;pa
 @media(max-width:379px){header strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* Only in the browser copy: a band above the page, and a text below it. */
+/* Only in the browser copy: the words beside the disc, or above it on a phone, and a text below. */
+/* Always the dark colours of the page, whatever the system asks for. */
+:root{color-scheme:dark;--ground:#0E1306;--ink:#DCF54E;--soft:#AEBC6E;--signal:#FF4568;--signal-text:#FF7088;--surface:#1C230F;--line:#DCF54E26;--rule:#DCF54E40}
+:root{--f-head:clamp(34px,3.06vw,44px);--f-sub:18px;--words:clamp(350px,35vw,488px)}
 body{height:auto;min-height:0}
-#first{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:690px}
-#stage{position:relative;flex:1;min-height:0}
-.band{padding:13px var(--side);background:var(--ink);color:var(--ground);font-size:16px;line-height:1.35;text-wrap:pretty}
-.band a,.more a{color:inherit;text-underline-offset:3px}
-.band a{font-weight:600;white-space:nowrap}
-.band a:focus-visible{outline-color:var(--ground);outline-offset:2px}
-.more{padding:64px var(--side) 72px;background:var(--surface)}
-.more div{display:grid;grid-template-columns:repeat(2,minmax(0,560px));gap:40px 72px}
+#stage{position:relative;height:100vh;height:100dvh;min-height:700px;max-height:1100px;overflow:hidden}
+#place{position:absolute;inset:0}
+header{z-index:1;inset:0 var(--side) auto;height:88px;justify-content:space-between;color:var(--soft)}
+header strong,header a{color:var(--ink)}
+header a{font-weight:600;text-decoration:underline transparent 2px;text-underline-offset:6px;transition:text-decoration-color .2s;pointer-events:auto;padding:6px 0}
+header a:hover{text-decoration-color:currentColor}
+main{z-index:1;top:88px;bottom:44px;width:var(--words);display:flex;flex-direction:column;justify-content:center}
+h1{line-height:1.06;letter-spacing:-.035em;margin:0;white-space:normal;text-wrap:balance}
+.for{margin-bottom:14px;font-size:17px;line-height:1.35;font-weight:600}
+.why{margin-top:18px;color:var(--soft);text-wrap:pretty}
+.now{margin-top:34px}
+#head{font-size:25px;line-height:1.2;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#head b{font-weight:inherit;color:var(--signal-text)}
+#sub{margin-top:6px;max-width:none;min-height:2.7em;font-size:17px;line-height:1.35;font-weight:400}
+.row{margin-top:20px}
+.proof{margin-top:30px;padding-top:18px;border-top:1px solid var(--rule);font-size:16px;line-height:1.4;color:var(--soft);text-wrap:pretty}
+.proof strong{color:var(--ink)}
+nav{position:absolute;z-index:1;top:62px;right:var(--side);height:72px;flex-direction:column;align-items:flex-end;gap:0;pointer-events:none}
+nav .quiet{height:36px}
+.note{z-index:1;bottom:36px;width:172px;text-wrap:pretty}
+.more{display:grid;grid-template-columns:repeat(2,minmax(0,560px));gap:44px 72px;padding:72px var(--side) 40px;background:var(--surface)}
 .more h2{font-size:34px;margin-bottom:18px}
 .more ol{padding-left:1.2em}
 .more li,.more p{margin-bottom:12px;text-wrap:pretty}
 .more li::marker{font-weight:650}
-@media(max-width:900px){
-.band{padding:10px var(--side);font-size:14px}
-.more{padding:44px 20px 48px}
-.more div{grid-template-columns:minmax(0,1fr)}
+.more footer{grid-column:1/-1;font-size:16px;color:var(--soft)}
+.more a{color:var(--ink);text-underline-offset:3px}
+/* A low window: closer together, so that all of it stays on the first screen. */
+@media(min-width:901px) and (max-height:760px){
+:root{--f-head:clamp(32px,2.8vw,38px);--f-sub:17px}
+header{height:70px}
+nav{top:52px}
+main{top:70px;bottom:28px}
+.now{margin-top:24px}
+.proof{margin-top:22px;padding-top:14px}
 }
+@media(max-width:900px){
+:root{--f-head:clamp(28px,7.6vw,40px);--f-sub:16px}
+#stage{display:flex;flex-direction:column;height:auto;min-height:0;max-height:none;padding:14px 20px 28px}
+header,main,nav,.note,#place{position:static}
+header{height:auto;font-size:15px}
+main{display:block;width:auto;padding:0;margin-top:12px}
+h1{line-height:1.08}
+.for{margin-bottom:6px;font-size:14px;text-wrap:balance}
+.why{margin-top:10px;line-height:1.38}
+.now{margin-top:18px}
+#head{font-size:20px}
+#sub{margin-top:4px;font-size:15px;min-height:2.7em}
+.row{position:static;flex-direction:row;gap:14px;margin-top:14px}
+.row .main{flex:1;height:52px;padding:0 12px}
+#again{flex:none;width:76px;padding:0;line-height:1.2;text-align:left}
+#again:focus-visible{outline-offset:2px}
+.proof{margin-top:18px;padding-top:12px;font-size:14px}
+nav .quiet{height:44px}
+nav{height:44px;flex-direction:row;justify-content:space-between;margin-top:10px}
+#place{position:relative;height:min(98vw,640px);margin:0 -20px}
+.note,body:has(#again:not([hidden])) .note{width:auto;margin-top:10px;text-align:center;text-wrap:balance}
+.more{grid-template-columns:minmax(0,1fr);padding:44px 20px 32px}
+}
+@media(max-width:410px){nav .quiet{font-size:15px}}
+@media(max-width:379px){#head{font-size:18px}#sub{font-size:14.5px}header{font-size:14px}header strong{position:static;width:auto;height:auto;overflow:visible;clip-path:none}}
