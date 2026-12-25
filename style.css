@@ -1,0 +1,104 @@
+/* The canvas reads the same colours. layout() in app.js repeats --f-head and the 900 px step. */
+:root{--ground:#D8F244;--ink:#12180A;--soft:#414D17;--signal:#E4002F;--signal-text:#B80028;--surface:#FBFEEB;--line:#12180A1F;
+--f-head:clamp(56px,min(6.4vw,11vh),92px);--f-sub:19px;--f-ui:17px;--f-note:14px;--ease:cubic-bezier(.22,1,.36,1);--side:56px}
+@media(prefers-color-scheme:dark){:root{--ground:#0E1306;--ink:#DCF54E;--soft:#AEBC6E;--signal:#FF4568;--signal-text:#FF7088;--surface:#1C230F;--line:#DCF54E26}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{height:100vh;height:100dvh;min-height:620px;overflow-x:hidden;position:relative;background:var(--ground);color:var(--ink);font:var(--f-sub)/1.4 -apple-system,"SF Pro Display",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#disc{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:pan-y}
+header{position:absolute;inset:30px var(--side) auto;display:flex;gap:44px;align-items:center;font-size:var(--f-ui);pointer-events:none}
+strong{font-weight:650}
+nav{display:flex;gap:28px}
+button{font:600 var(--f-ui)/1 inherit;font-family:inherit;color:inherit;cursor:pointer;border:0;background:none;pointer-events:auto}
+.quiet{height:44px;padding:0;font-size:var(--f-ui);font-weight:600;text-decoration:underline transparent 2px;text-underline-offset:6px;transition:text-decoration-color .2s}
+.quiet:hover{text-decoration-color:currentColor}
+main{position:absolute;left:var(--side);bottom:52px;pointer-events:none}
+h1{font-size:var(--f-head);line-height:.96;letter-spacing:-.05em;font-weight:650;font-variant-numeric:tabular-nums;margin-left:-5px;white-space:pre-line}
+h1 b{font-weight:inherit;color:var(--signal-text)}
+#sub{margin-top:26px;max-width:370px;min-height:54px;text-wrap:pretty;color:var(--soft);font-weight:500}
+.row{display:flex;gap:28px;align-items:center;margin-top:24px}
+.main{height:56px;padding:0 30px;border-radius:28px;background:var(--ink);color:var(--ground);font-size:var(--f-ui);font-weight:600;transition:transform .2s var(--ease)}
+.main:hover{transform:scale(1.04)}
+.main:active{transform:scale(.97)}
+.main[aria-disabled=true]{opacity:.75;cursor:default;transform:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:8px}
+.main:focus-visible{border-radius:28px}
+#disc:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
+.note{position:absolute;right:var(--side);bottom:52px;width:150px;text-align:right;text-wrap:balance;font-size:var(--f-note);color:var(--soft);pointer-events:none}
+#tip{position:absolute;left:0;top:0;padding:11px 16px;border-radius:14px;background:var(--ink);color:var(--ground);font-size:var(--f-ui);font-weight:600;font-variant-numeric:tabular-nums;white-space:pre;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+dialog{position:fixed;inset:20px 20px 20px auto;width:440px;max-width:none;height:auto;max-height:none;border:0;border-radius:24px;padding:36px;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px #0003;overflow:auto}
+dialog[open]{animation:in .4s var(--ease)}
+@keyframes in{from{transform:translateX(60px);opacity:0}}
+dialog::backdrop{background:#0000}
+h2{font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:650;margin-bottom:28px}
+h2:focus{outline:0}
+h3{font-size:var(--f-sub);margin:28px 0 8px}
+label{display:grid;grid-template-columns:1fr auto;font-weight:600;margin-bottom:20px}
+output{color:var(--soft);font-variant-numeric:tabular-nums}
+input{grid-column:1/3;width:100%;height:44px;accent-color:var(--ink)}
+/* Lower by its margins, so that the outline stays clear of the label above and the track stays where it is. */
+input:focus-visible{height:28px;margin:8px 0}
+dialog p{color:var(--soft);font-size:var(--f-ui);margin-bottom:22px}
+dialog .quiet{margin-left:22px}
+#counts .quiet{margin:20px 0 0}
+#table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+caption{text-align:left;color:var(--soft);padding-bottom:6px}
+th{font-weight:500;color:var(--soft);text-align:left;padding:5px 0}
+td{padding:5px 0}
+td.o{color:var(--soft)}
+td.x{color:var(--signal-text);font-weight:700}
+#left section{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+#left h4{font-size:inherit;font-weight:600}
+#left p{font-size:inherit;margin:0}
+#left ul{list-style:none;padding:0}
+#left li{padding-top:8px;overflow-wrap:anywhere}
+#left span{display:block;color:var(--soft)}
+#left code{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#left .quiet{margin:4px 0 0;font-size:15px}
+
+@media(max-width:900px){
+:root{--f-head:min(54px,15.5vw);--f-sub:17px;--side:20px}
+header{top:14px;justify-content:space-between;gap:0}
+nav{gap:18px}
+.quiet{font-size:15px}
+main{position:static;padding:74px 20px 0}
+h1{margin-left:-2px}
+#sub{margin-top:12px;max-width:none;min-height:48px}
+.row{position:absolute;left:20px;right:20px;bottom:20px;margin:0;flex-direction:column-reverse;gap:2px}
+.row .main{width:100%}
+.note{left:20px;right:20px;width:auto;bottom:84px;text-align:center}
+/* Above the second button, in the room that layout() in app.js leaves below the disc. */
+body:has(#again:not([hidden])) .note{bottom:122px}
+#again{padding:0 10px}
+#again:focus-visible{outline-offset:-4px}
+dialog{inset:auto 0 0;width:100%;max-height:88dvh;border-radius:24px 24px 0 0;padding:28px 20px}
+@keyframes in{from{transform:translateY(80px);opacity:0}}
+}
+/* The name and the two buttons need 352 px at the sizes above. */
+@media(max-width:410px){header strong{font-size:15px}nav .quiet{font-size:14px}nav{gap:16px}}
+/* Too narrow for the name beside the two buttons: there only screen readers get it. */
+@media(max-width:379px){header strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Only in the browser copy: a band above the page, and a text below it. */
+body{height:auto;min-height:0}
+#first{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:690px}
+#stage{position:relative;flex:1;min-height:0}
+.band{padding:13px var(--side);background:var(--ink);color:var(--ground);font-size:16px;line-height:1.35;text-wrap:pretty}
+.band a,.more a{color:inherit;text-underline-offset:3px}
+.band a{font-weight:600;white-space:nowrap}
+.band a:focus-visible{outline-color:var(--ground);outline-offset:2px}
+.more{padding:64px var(--side) 72px;background:var(--surface)}
+.more div{display:grid;grid-template-columns:repeat(2,minmax(0,560px));gap:40px 72px}
+.more h2{font-size:34px;margin-bottom:18px}
+.more ol{padding-left:1.2em}
+.more li,.more p{margin-bottom:12px;text-wrap:pretty}
+.more li::marker{font-weight:650}
+@media(max-width:900px){
+.band{padding:10px var(--side);font-size:14px}
+.more{padding:44px 20px 48px}
+.more div{grid-template-columns:minmax(0,1fr)}
+}

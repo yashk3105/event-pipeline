@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event pipeline, simulated in your browser</title>
+<meta name="description" content="Kill a worker in the middle of its work and see the counts stay right. A simulation in the browser of a pipeline that uses PostgreSQL.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="first">
+<p class="band"><strong>This is a simulation in your browser</strong>, with invented events. The real pipeline uses PostgreSQL and separate worker processes. <a href="#more">What to try</a></p>
+<div id="stage">
+<canvas id="disc" tabindex="0" role="slider" aria-label="Minute" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" aria-valuetext="No minute chosen" aria-describedby="keys"></canvas>
+<header><strong>Event pipeline</strong><nav>
+<button class="quiet" id="openStream" aria-haspopup="dialog">Change the stream</button>
+<button class="quiet" id="openCounts" aria-haspopup="dialog" hidden>Every count</button>
+</nav></header>
+<main>
+<h1 id="head"></h1>
+<p id="sub"></p>
+<div class="row"><button class="main" id="go"></button><button class="quiet" id="again" hidden>Count it all again</button></div>
+</main>
+<p class="note">The events are invented<span id="slow">, and slowed down so you can follow</span></p>
+<div id="tip" hidden></div>
+<p id="keys" class="sr">Arrow keys move through the minutes. Keys 1, 2 and 3 stop that simulated worker, or start it again.</p>
+<p id="say" class="sr" role="status"></p>
+</div>
+</div>
+<section class="more" id="more" aria-label="What to try, and what is real"><div>
+<section>
+<h2>What to try</h2>
+<p>Events, such as orders or clicks, arrive in a stream. The pipeline counts them for each key and minute. Some come twice, late or broken, and the counts must still be right.</p>
+<ol>
+<li>Press “Kill worker 2” while the events are being counted. The batch it held falls out in red, and another worker reads it again.</li>
+<li>Wait until everything is read. Some events came after their minute had closed. Press the button that adds them.</li>
+<li>Now every count is compared with the true answer. Press “Count it all again”: the new counts replace the old ones in one step.</li>
+<li>“Change the stream” sends a messier one. “Every count” lists each count, and each event that was not counted.</li>
+</ol>
+</section>
+<section>
+<h2>What is real here</h2>
+<p><strong>Simulated:</strong> the database and the workers. A small script in this page stands in for them, and nothing is sent anywhere. “Killing” a worker ends no process.</p>
+<p><strong>The same as in the real pipeline:</strong> the rules. Minutes go by the time of the event, a repeated event is refused by its id, a late one is set aside, and a batch is saved whole or not at all. Tests give the script and the Python code the same events and compare their tables.</p>
+<p><strong>Made before:</strong> the events and their true counts. The project's own generator wrote them, one stream for each choice under “Change the stream”.</p>
+<p>A personal project by <a href="https://yashk3105.github.io/">Yash Khairnar</a>.</p>
+</section>
+</div></section>
+
+<dialog id="stream" aria-labelledby="st"><form method="dialog">
+<h2 id="st">How messy?</h2>
+<label>Sent twice<output></output><input type="range" name="duplicates" min="0" max="2" step="1" value="1"></label>
+<label>Late<output></output><input type="range" name="late" min="0" max="2" step="1" value="1"></label>
+<label>Out of order<output></output><input type="range" name="order" min="0" max="2" step="1" value="1"></label>
+<label>Broken<output></output><input type="range" name="broken" min="0" max="2" step="1" value="1"></label>
+<p>1,200 events. The counts on the page are cleared first.</p>
+<button class="main" value="send">Send this stream</button><button class="quiet" value="close">Close</button>
+</form></dialog>
+
+<dialog id="counts" aria-labelledby="ct"><form method="dialog">
+<h2 id="ct" tabindex="-1" autofocus>Every count</h2>
+<p id="ctSum"></p>
+<div id="table"></div>
+<h3>Not counted</h3>
+<div id="left"></div>
+<button class="quiet" value="close">Close</button>
+</form></dialog>
+<script src="simulation.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
